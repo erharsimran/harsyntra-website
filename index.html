@@ -66,7 +66,102 @@
 .form-fallback[hidden]{display:none}
 @media (max-width:640px){.turnstile-wrap{justify-items:stretch}.turnstile-wrap iframe{max-width:100%}}
 </style>
-  </head>
+  
+<style id="tour-premium">
+/* ===== Product tour — premium interactive showcase ===== */
+#tour{background:linear-gradient(180deg,#f2fbf7 0%,#ffffff 55%,#f6faf8 100%);position:relative;overflow:hidden}
+#tour::before{content:"";position:absolute;inset:0;background:radial-gradient(560px 300px at 12% 0%,rgba(1,227,157,.14),transparent 65%),radial-gradient(620px 340px at 92% 18%,rgba(22,50,74,.10),transparent 65%);pointer-events:none}
+#tour .wrap{position:relative}
+#tour .sec-head{margin-bottom:34px}
+#tour .tabs{display:flex;gap:6px;flex-wrap:nowrap;max-width:700px;margin:0 0 30px;padding:6px;background:linear-gradient(135deg,var(--navy),var(--navy-deep));border-radius:18px;box-shadow:0 18px 38px -18px rgba(13,36,56,.55)}
+#tour .tab{flex:1;justify-content:center;border:0;background:transparent;color:rgba(255,255,255,.72);border-radius:13px;padding:13px 16px;font-size:15.5px;transition:background .25s,color .25s,transform .25s,box-shadow .25s}
+#tour .tab:hover{color:#fff;background:rgba(255,255,255,.09)}
+#tour .tab[aria-selected="true"]{background:linear-gradient(135deg,var(--green-bright),#01c98d);color:#06301f;box-shadow:0 10px 22px -10px rgba(1,227,157,.8)}
+#tour .tab:focus-visible{outline:3px solid rgba(1,227,157,.65);outline-offset:2px}
+#tour .panel.active{gap:34px;align-items:stretch;animation:tourIn .45s cubic-bezier(.22,.9,.3,1)}
+@keyframes tourIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#tour .mock{border-radius:22px;border-color:#d3e6dd;box-shadow:0 30px 64px -28px rgba(13,36,56,.38),0 6px 20px rgba(13,36,56,.07);display:flex;flex-direction:column}
+#tour .mock-head{background:linear-gradient(120deg,var(--navy-deep),var(--navy) 60%,#1d4a63);border-bottom:0;padding:15px 20px;color:#fff}
+#tour .mock-head .t{color:#fff;font-family:"Sora",sans-serif;font-weight:700;font-size:15.5px;letter-spacing:-.01em}
+#tour .mock-dots{display:inline-flex;gap:6px;margin-right:4px}
+#tour .mock-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.28)}
+#tour .mock-dots i:first-child{background:#ff7a6b}#tour .mock-dots i:nth-child(2){background:#f3c96b}#tour .mock-dots i:nth-child(3){background:var(--green-bright)}
+#tour .live-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a7f3d8;background:rgba(1,227,157,.14);border:1px solid rgba(1,227,157,.4);padding:4px 10px;border-radius:999px}
+#tour .live-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green-bright);animation:tourPulse 1.8s ease-in-out infinite}
+@keyframes tourPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(1,227,157,.55)}50%{opacity:.65;box-shadow:0 0 0 6px rgba(1,227,157,0)}}
+#tour .mock-body{padding:20px;flex:1}
+.tour-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.tm{background:linear-gradient(160deg,#fff,var(--green-softer));border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.tm b{display:block;font-family:"Sora",sans-serif;font-size:21px;line-height:1.1;color:var(--navy-ink);font-variant-numeric:tabular-nums}
+.tm span{display:block;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.tm small{display:block;font-size:12px;font-weight:700;color:var(--green-dark);margin-top:2px}
+.tm.warn{background:linear-gradient(160deg,#fffaf0,#fdf3e0);border-color:#f0cf8e}
+.tm.warn b{color:#7c5205}.tm.warn small{color:var(--amber)}
+#tour .mod-line{border-radius:12px;padding:11px 14px}
+#tour .sched-rows{display:grid;gap:7px}
+#tour .sched-row{grid-template-columns:52px 1fr;gap:12px;padding:7px 10px;border-radius:12px;transition:background .2s}
+#tour .sched-row:hover{background:var(--green-softer)}
+#tour .sched-row .d{font-family:"Sora",sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);background:var(--green-soft);border-radius:8px;text-align:center;padding:6px 0}
+#tour .sched-row.sun .d{background:var(--amber-bg);color:#7c5205}
+#tour .blocks{display:flex;flex-wrap:wrap;gap:7px}
+#tour .blk{font-size:12.5px;padding:7px 12px;border-radius:9px;box-shadow:0 3px 8px -4px rgba(1,126,90,.45);transition:transform .18s,box-shadow .18s}
+#tour .blk:hover{transform:translateY(-2px);box-shadow:0 8px 14px -6px rgba(1,126,90,.5)}
+#tour .blk.sup{background:#e3edf7;color:var(--navy);border-color:#c3d5e8}
+#tour .blk.none{background:#fffaf0;color:#7c5205;border:1.5px dashed #e3b95e;box-shadow:none}
+#tour .coverage{margin-top:18px;background:var(--bg-alt);border:1px solid var(--line);border-radius:14px;padding:14px 16px 10px}
+.cov-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:64px}
+.cov-cols .col{display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.cov-cols .col i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--green-bright),var(--green));animation:covGrow .9s cubic-bezier(.22,.9,.3,1) both}
+.cov-cols .col.low i{background:linear-gradient(180deg,#f6d488,#e8b64c)}
+.cov-cols .col span{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+@keyframes covGrow{from{height:4px}to{height:var(--h)}}
+#tour .warn-box{border-radius:14px;padding:16px 18px;box-shadow:0 14px 28px -18px rgba(161,106,10,.55)}
+#tour .panel-points{margin:0;gap:14px;align-content:stretch}
+#tour .panel-points li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow-sm);transition:transform .2s,box-shadow .2s,border-color .2s}
+#tour .panel-points li:hover{transform:translateY(-3px);border-color:#bfe9d8;box-shadow:0 18px 34px -20px rgba(13,36,56,.35)}
+#tour .panel-points .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,var(--green-soft),#d2f3e5)}
+#tour .panel-points b{font-size:16.5px}
+#tour .clock-face{background:linear-gradient(150deg,var(--navy-deep),var(--navy) 65%,#1d5c4a);border-radius:18px;padding:26px 16px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 38px -22px rgba(13,36,56,.7)}
+#tour .clock-time{color:#fff;font-size:52px;text-shadow:0 4px 24px rgba(1,227,157,.35)}
+#tour .clock-date{color:#a9c0d0}
+#tour .who-chip{transition:all .2s}
+#tour .who-chip:hover{border-color:var(--green);transform:translateY(-1px)}
+#tour .who-chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--green-bright),#01c98d);border-color:transparent;color:#06301f;box-shadow:0 8px 18px -8px rgba(1,201,141,.8)}
+#tour .clock-status.on{color:var(--green-dark)}
+#tour .clock-log .le{display:flex;justify-content:space-between;gap:12px;background:var(--green-softer);border:1px solid var(--green-soft);border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:600;color:var(--ink);animation:tourIn .35s ease}
+.lab-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:118px;background:var(--bg-alt);border:1px solid var(--line);border-radius:14px;padding:16px 16px 10px;margin-bottom:16px}
+.lab-chart .day{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.lab-chart .pair{display:flex;align-items:flex-end;gap:4px;height:100%}
+.lab-chart .pair i{display:block;width:13px;border-radius:5px 5px 2px 2px;animation:covGrow .9s cubic-bezier(.22,.9,.3,1) both}
+.lab-chart .planned{background:#c9d8e6}
+.lab-chart .actual{background:linear-gradient(180deg,var(--green-bright),var(--green))}
+.lab-chart .day span{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+.lab-legend{display:flex;gap:18px;font-size:12px;font-weight:700;color:var(--muted);margin:-6px 0 14px}
+.lab-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#tour .lab-table tbody tr{transition:background .15s}
+#tour .lab-table tbody tr:hover{background:var(--green-softer)}
+@media (max-width:1020px){#tour .panel.active{grid-template-columns:1fr;gap:22px}#tour .panel-points{grid-template-columns:repeat(3,1fr)}#tour .panel-points li{flex-direction:column}}
+@media (max-width:860px){#tour .panel-points{grid-template-columns:1fr}#tour .panel-points li{flex-direction:row}}
+@media (max-width:640px){
+  #tour .tabs{max-width:none;border-radius:15px}
+  #tour .tab{padding:11px 6px;font-size:13.5px;gap:6px}
+  #tour .tab svg{width:16px;height:16px;flex:none}
+  #tour .mock-body{padding:15px}
+  #tour .mock-head{padding:13px 15px}
+  #tour .mock-dots{display:none}
+  .tour-metrics{gap:8px}.tm{padding:10px}.tm b{font-size:17px}.tm span{font-size:10px}.tm small{font-size:11px}
+  #tour .sched-row{grid-template-columns:40px 1fr;gap:8px;padding:6px 4px}
+  #tour .blk{font-size:11.5px;padding:6px 9px}
+  #tour .clock-time{font-size:40px}
+  .lab-chart{gap:5px;padding:12px 8px 8px}.lab-chart .pair i{width:9px}
+}
+@media (prefers-reduced-motion:reduce){
+  #tour .panel.active,.cov-cols .col i,.lab-chart .pair i,#tour .clock-log .le{animation:none}
+  #tour .live-badge::before{animation:none}
+  #tour .blk:hover,#tour .panel-points li:hover{transform:none}
+}
+</style>
+</head>
   <body>
     <!-- ======================= NAV ======================= -->
     <header class="nav" id="topnav">
@@ -264,11 +359,17 @@
           <div class="panel active" role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule">
             <div class="mock">
               <div class="mock-head">
-                <span class="t">Downtown Store — This week</span>
+                <span class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t">Downtown Store — This week</span>
+                <span class="live-badge">Live preview</span>
                 <span class="sp"></span>
                 <button class="btn btn-primary btn-sm" id="publishBtn" type="button">Publish schedule</button>
               </div>
               <div class="mock-body">
+                <div class="tour-metrics" aria-hidden="true">
+                  <div class="tm"><b data-count="148" data-suffix="h">148h</b><span>Scheduled</span><small>21 shifts · 4 staff</small></div>
+                  <div class="tm"><b data-count="6" data-suffix="/7">6/7</b><span>Days covered</span><small>Manager on duty</small></div>
+                  <div class="tm warn"><b data-count="4" data-suffix="h OT">4h OT</b><span>Overtime risk</span><small>Priya N. · flagged</small></div>
+                </div>
                 <div class="mod-line ok" id="modLine">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
                   <span id="modText">Manager on duty every day this week</span>
@@ -280,12 +381,18 @@
                   <div class="sched-row"><span class="d">Thu</span><div class="blocks"><span class="blk sup">Jordan · Sup 8–4</span><span class="blk">Amara 12–8</span><span class="blk">Priya 10–6</span></div></div>
                   <div class="sched-row"><span class="d">Fri</span><div class="blocks"><span class="blk sup">Jordan · Sup 8–4</span><span class="blk">Amara 9–5</span><span class="blk">Priya 10–6</span><span class="blk">Marcus 4–10</span></div></div>
                   <div class="sched-row"><span class="d">Sat</span><div class="blocks"><span class="blk">Priya 10–2</span><span class="blk">Marcus 12–8</span></div></div>
-                  <div class="sched-row"><span class="d">Sun</span><div class="blocks"><span class="blk">Marcus 12–6</span><span class="blk none">No manager scheduled</span></div></div>
+                  <div class="sched-row sun"><span class="d">Sun</span><div class="blocks"><span class="blk">Marcus 12–6</span><span class="blk none">No manager scheduled</span></div></div>
                 </div>
                 <div class="coverage">
                   <div class="lbl">Coverage by day</div>
-                  <div class="bar" aria-hidden="true">
-                    <i style="width:15%;background:#01a375"></i><i style="width:14%;background:#01c98d"></i><i style="width:14%;background:#01a375"></i><i style="width:14%;background:#01c98d"></i><i style="width:15%;background:#01a375"></i><i style="width:14%;background:#57d9ae"></i><i style="width:14%;background:#f3c96b"></i>
+                  <div class="cov-cols" aria-hidden="true">
+                    <div class="col"><i style="--h:82%"></i><span>MON</span></div>
+                    <div class="col"><i style="--h:74%"></i><span>TUE</span></div>
+                    <div class="col"><i style="--h:74%"></i><span>WED</span></div>
+                    <div class="col"><i style="--h:70%"></i><span>THU</span></div>
+                    <div class="col"><i style="--h:96%"></i><span>FRI</span></div>
+                    <div class="col"><i style="--h:52%"></i><span>SAT</span></div>
+                    <div class="col low"><i style="--h:34%"></i><span>SUN</span></div>
                   </div>
                 </div>
                 <div class="warn-box" id="warnBox" role="status">
@@ -312,11 +419,16 @@
           <!-- Time clock panel -->
           <div class="panel" role="tabpanel" id="panel-clock" aria-labelledby="tab-clock" hidden>
             <div class="mock">
-              <div class="mock-head"><span class="t">Time Clock — Downtown Store</span></div>
+              <div class="mock-head"><span class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t">Time Clock — Downtown Store</span><span class="sp"></span><span class="live-badge">Smart punch</span></div>
               <div class="mock-body">
                 <div class="clock-face">
                   <div class="clock-time" id="clockTime">--:--:--</div>
                   <div class="clock-date" id="clockDate"></div>
+                </div>
+                <div class="tour-metrics" style="margin-top:16px" aria-hidden="true">
+                  <div class="tm"><b data-count="3">3</b><span>On the floor</span><small>All locations</small></div>
+                  <div class="tm"><b data-count="1">1</b><span>Late today</span><small>Flagged for review</small></div>
+                  <div class="tm warn"><b data-count="2">2</b><span>Need fixing</span><small>Attendance Control</small></div>
                 </div>
                 <div class="clock-who" role="group" aria-label="Choose who is clocking in" id="clockWho">
                   <button class="who-chip" type="button" data-who="Amara C." aria-pressed="true">Amara C.</button>
@@ -345,11 +457,26 @@
           <div class="panel" role="tabpanel" id="panel-labor" aria-labelledby="tab-labor" hidden>
             <div class="mock">
               <div class="mock-head">
-                <span class="t">Labor Cost Analysis — Downtown Store · Nov 10 to Nov 16</span>
+                <span class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t">Labor Cost — Downtown Store</span>
                 <span class="sp"></span>
                 <button class="btn btn-primary btn-sm" id="costPreviewBtn" type="button">Preview week cost</button>
               </div>
               <div class="mock-body">
+                <div class="tour-metrics" aria-hidden="true">
+                  <div class="tm"><b data-count="148" data-suffix="h">148h</b><span>Planned</span><small>Before publish</small></div>
+                  <div class="tm"><b data-count="149" data-suffix="h">149h</b><span>Actual</span><small>+1h vs plan</small></div>
+                  <div class="tm warn"><b data-count="4" data-suffix="h">4h</b><span>Overtime</span><small>Over 40h/week</small></div>
+                </div>
+                <div class="lab-chart" aria-hidden="true">
+                  <div class="day"><div class="pair"><i class="planned" style="--h:72%"></i><i class="actual" style="--h:76%"></i></div><span>MON</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:68%"></i><i class="actual" style="--h:64%"></i></div><span>TUE</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:68%"></i><i class="actual" style="--h:70%"></i></div><span>WED</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:64%"></i><i class="actual" style="--h:60%"></i></div><span>THU</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:92%"></i><i class="actual" style="--h:98%"></i></div><span>FRI</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:50%"></i><i class="actual" style="--h:46%"></i></div><span>SAT</span></div>
+                  <div class="day"><div class="pair"><i class="planned" style="--h:38%"></i><i class="actual" style="--h:34%"></i></div><span>SUN</span></div>
+                </div>
+                <div class="lab-legend" aria-hidden="true"><span><i style="background:#c9d8e6"></i>Planned</span><span><i style="background:var(--green)"></i>Actual</span></div>
                 <table class="lab-table" id="labTable">
                   <thead><tr><th>Employee</th><th>Scheduled</th><th>Worked</th><th>Variance</th><th>OT</th><th class="cost-col">Est. cost</th></tr></thead>
                   <tbody id="labBody"></tbody>
@@ -1161,6 +1288,47 @@ paint();barsPaint(0);sync()})();
   s.src='https://static.cloudflareinsights.com/beacon.min.js';
   s.setAttribute('data-cf-beacon', JSON.stringify({token:CF_WEB_ANALYTICS_TOKEN}));
   document.body.appendChild(s);
+})();
+</script>
+
+<script>
+/* Product tour metric count-up (respects reduced motion) */
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function run(el){
+    var target = parseFloat(el.getAttribute('data-count')); if(isNaN(target)) return;
+    var suffix = el.getAttribute('data-suffix') || '';
+    if(reduce){ el.textContent = target + suffix; return; }
+    var start = null, dur = 900;
+    function step(ts){
+      if(!start) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if(p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function runPanel(panel){
+    if(!panel) return;
+    panel.querySelectorAll('[data-count]').forEach(run);
+  }
+  var tour = document.getElementById('tour');
+  if(!tour) return;
+  tour.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      runPanel(document.getElementById(tab.getAttribute('aria-controls')));
+    });
+  });
+  if('IntersectionObserver' in window){
+    var seen = false;
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting && !seen){ seen = true; runPanel(tour.querySelector('.panel.active')); io.disconnect(); }
+      });
+    }, {threshold: 0.25});
+    io.observe(tour);
+  }
 })();
 </script>
 </body>
