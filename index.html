@@ -57,6 +57,14 @@
 .ai-dots{margin-top:10px}
 @media (max-width:860px){.ai-show{max-width:min(320px,88vw)}}
 @media (prefers-reduced-motion:reduce){.ai-show::before,.ai-slide.on img{animation:none}.ai-slide{transition:opacity .01s;transform:none}.ai-caption{transition:none}}
+/* Contact form: Turnstile, notice, email fallback */
+.turnstile-wrap{margin-top:18px;display:grid;gap:8px;justify-items:start}
+.turnstile-wrap[hidden]{display:none}
+.form-notice{display:none;border:1px solid #ecd9a8;background:#fdf6e0;color:#6b5410;border-radius:12px;padding:13px 16px;font-size:14.5px;font-weight:600;line-height:1.55;margin-top:18px}
+.form-notice.show{display:block}
+.form-foot .btn[disabled]{opacity:.65;cursor:wait;transform:none}
+.form-fallback[hidden]{display:none}
+@media (max-width:640px){.turnstile-wrap{justify-items:stretch}.turnstile-wrap iframe{max-width:100%}}
 </style>
   </head>
   <body>
@@ -672,7 +680,7 @@
             <div class="contact-card reveal">
               <form id="contactForm" novalidate>
                 <h3>Request your demo</h3>
-                <p class="sub">Fields marked <span class="req" aria-hidden="true">*</span> are required. Submitting opens your email app with everything filled in — just press send.</p>
+                <p class="sub">Fields marked <span class="req" aria-hidden="true">*</span> are required. Send it here and we will reply to set up your walkthrough.</p>
                 <div class="form-alert" id="formAlert" role="alert"></div>
                 <div class="form-grid">
                   <div class="field">
@@ -735,15 +743,21 @@
                     <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
                   </div>
                 </div>
+                <div class="turnstile-wrap" id="turnstileWrap" hidden>
+                  <div id="turnstileWidget"></div>
+                  <span class="err" id="err-turnstile">Please complete the verification check.</span>
+                </div>
+                <div class="form-notice" id="formNotice" role="status"></div>
                 <div class="form-foot">
-                  <button class="btn btn-primary" type="submit">Book my demo</button>
-                  <p class="form-fine">Opens your email app addressed to support@harsyntra.com — nothing is sent until you press send there.</p>
+                  <button class="btn btn-primary" type="submit" id="cf-submit">Book my demo</button>
+                  <a class="btn btn-ghost form-fallback" id="formFallback" href="mailto:support@harsyntra.com" hidden>Send by email instead</a>
+                  <p class="form-fine" id="formFine">Your details are only used to reply to this request.</p>
                 </div>
               </form>
               <div class="form-success" id="formSuccess" role="status" aria-live="polite">
                 <div class="ok-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
-                <h3>Almost done — one press left</h3>
-                <p>Your email app should now be open with your demo request filled in. Press <b>send</b> there and we will reply to set up your walkthrough. If nothing opened, email us directly at <a href="mailto:support@harsyntra.com">support@harsyntra.com</a>.</p>
+                <h3 id="successTitle">Request received — thank you</h3>
+                <p id="successBody">We have received your demo request and will reply to set up your walkthrough. Nothing else to send. If you do not hear back, email us at <a href="mailto:support@harsyntra.com">support@harsyntra.com</a>.</p>
                 <div class="row">
                   <button class="btn btn-ghost" type="button" id="formAgain">Send another request</button>
                 </div>
@@ -850,11 +864,38 @@ if("IntersectionObserver" in window){new IntersectionObserver(function(en){visib
 paint();barsPaint(0);sync()})();
 </script>
   
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=harsyntraTurnstileReady" async defer></script>
 <script>
 (function(){
+  /* ===== Contact form configuration =====
+     TURNSTILE_SITE_KEY: paste the public site key from the Cloudflare
+     dashboard (Turnstile -> Add site -> harsyntra.com -> Site key).
+     It is a public key, safe to ship in this page. The matching secret
+     key goes only in the backend server .env, never here.
+     Until a real key is pasted in, the form stays honest: it shows a
+     notice and sends via the visitor's email app instead of pretending
+     the request was received online. */
+  const TURNSTILE_SITE_KEY = 'REPLACE_WITH_TURNSTILE_SITE_KEY';
+  const LEADS_API_URL = 'https://api.harsyntra.com/public/leads';
+
   var form=document.getElementById('contactForm');
   if(!form) return;
   var planSel=document.getElementById('cf-plan');
+  var alertBox=document.getElementById('formAlert');
+  var noticeBox=document.getElementById('formNotice');
+  var finePrint=document.getElementById('formFine');
+  var submitBtn=document.getElementById('cf-submit');
+  var fallbackBtn=document.getElementById('formFallback');
+  var turnstileWrap=document.getElementById('turnstileWrap');
+  var formStartedAt=Date.now();
+  var sending=false;
+  var turnstileToken='';
+  var turnstileWidgetId=null;
+  var turnstileConfigured=!!TURNSTILE_SITE_KEY && TURNSTILE_SITE_KEY.indexOf('REPLACE_WITH')!==0;
+  // 'api' = POST to the lead API. 'mailto' = honest email fallback, used
+  // until the Turnstile key is configured or if Turnstile cannot load.
+  var sendMode=turnstileConfigured?'api':'mailto';
+
   // Pricing buttons preselect the plan, then the anchor scrolls to the form.
   document.querySelectorAll('.plan-cta[data-plan]').forEach(function(a){
     a.addEventListener('click',function(){
@@ -881,54 +922,228 @@ paint();barsPaint(0);sync()})();
     var el=document.getElementById(id);
     if(el) el.addEventListener('input',function(){setErr(id,false);});
   });
-  form.addEventListener('submit',function(ev){
-    ev.preventDefault();
-    // Honeypot: real people never fill the hidden field. Pretend success, send nothing.
-    if(val('cf-website')){
-      form.style.display='none';
-      document.getElementById('formSuccess').classList.add('show');
+
+  function collect(){
+    var data={
+      name:val('cf-name'),
+      company:val('cf-company'),
+      email:val('cf-email')
+    };
+    if(val('cf-phone')) data.phone=val('cf-phone');
+    if(val('cf-locations')) data.locations=val('cf-locations');
+    if(val('cf-team')) data.teamSize=val('cf-team');
+    if(val('cf-plan')) data.planInterest=val('cf-plan');
+    if(val('cf-message')) data.message=val('cf-message');
+    return data;
+  }
+  function mailtoHref(data){
+    var lines=[
+      'Hi Harsyntra team,','',
+      "I'd like to book a demo.",'',
+      'Name: '+data.name,
+      'Company: '+data.company,
+      'Email: '+data.email
+    ];
+    if(data.phone) lines.push('Phone: '+data.phone);
+    if(data.locations) lines.push('Locations: '+data.locations);
+    if(data.teamSize) lines.push('Team size: '+data.teamSize);
+    if(data.planInterest) lines.push('Interested in: '+data.planInterest);
+    if(data.message) lines.push('','Message: '+data.message);
+    return 'mailto:support@harsyntra.com?subject='+encodeURIComponent('Demo request — '+data.company)+'&body='+encodeURIComponent(lines.join('\n'));
+  }
+  function refreshFallbackHref(){ if(fallbackBtn) fallbackBtn.href=mailtoHref(collect()); }
+  function showFallback(){
+    refreshFallbackHref();
+    if(fallbackBtn) fallbackBtn.hidden=false;
+  }
+  form.addEventListener('input',function(){
+    if(fallbackBtn && !fallbackBtn.hidden) refreshFallbackHref();
+  });
+  if(fallbackBtn) fallbackBtn.addEventListener('click',refreshFallbackHref);
+
+  function showNotice(text){
+    if(!noticeBox) return;
+    noticeBox.textContent=text;
+    noticeBox.classList.add('show');
+  }
+  function enterMailtoMode(reason){
+    sendMode='mailto';
+    if(turnstileWrap) turnstileWrap.hidden=true;
+    showNotice(reason);
+    showFallback();
+    if(finePrint) finePrint.textContent='Submitting opens your email app addressed to support@harsyntra.com — nothing is sent until you press send there.';
+  }
+
+  // ---- Cloudflare Turnstile (explicit render) ----
+  function renderTurnstile(){
+    if(!turnstileConfigured || turnstileWidgetId!==null) return;
+    if(!window.turnstile || !window.turnstile.render){
+      enterMailtoMode('The verification check could not load, so online sending is unavailable right now. You can still reach us: fill in the form and press “Book my demo” (or “Send by email instead”) and your email app will open with everything filled in — just press send there.');
       return;
     }
-    var name=val('cf-name'), company=val('cf-company'), email=val('cf-email'), phone=val('cf-phone');
+    if(turnstileWrap) turnstileWrap.hidden=false;
+    try{
+      turnstileWidgetId=window.turnstile.render('#turnstileWidget',{
+        sitekey:TURNSTILE_SITE_KEY,
+        theme:'light',
+        callback:function(token){
+          turnstileToken=token||'';
+          var err=document.getElementById('err-turnstile');
+          if(err) err.classList.remove('show');
+        },
+        'expired-callback':function(){ turnstileToken=''; },
+        'error-callback':function(){
+          turnstileToken='';
+          enterMailtoMode('The verification check hit a problem, so online sending is unavailable right now. You can still reach us: fill in the form and press “Book my demo” (or “Send by email instead”) and your email app will open with everything filled in — just press send there.');
+        }
+      });
+    }catch(e){
+      enterMailtoMode('The verification check could not load, so online sending is unavailable right now. You can still reach us: fill in the form and press “Book my demo” (or “Send by email instead”) and your email app will open with everything filled in — just press send there.');
+    }
+  }
+  function resetTurnstile(){
+    turnstileToken='';
+    if(window.turnstile && window.turnstile.reset && turnstileWidgetId!==null){
+      try{ window.turnstile.reset(turnstileWidgetId); }catch(e){}
+    }
+  }
+  if(turnstileConfigured){
+    // Called by the Turnstile script tag (onload=...) once it arrives.
+    window.harsyntraTurnstileReady=renderTurnstile;
+    if(window.turnstile) renderTurnstile();
+    // If the script is blocked or never arrives, do not leave a dead form.
+    setTimeout(function(){
+      if(sendMode==='api' && turnstileWidgetId===null) renderTurnstile();
+    },8000);
+  }else{
+    enterMailtoMode('Online sending is being switched on. For now, fill in the form and press “Book my demo” (or “Send by email instead”) and your email app will open with everything filled in — just press send there and we will reply.');
+  }
+
+  function showAlert(text){
+    alertBox.textContent=text;
+    alertBox.classList.add('show');
+    alertBox.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function showSuccess(kind){
+    var title=document.getElementById('successTitle');
+    var body=document.getElementById('successBody');
+    if(kind==='mailto'){
+      if(title) title.textContent='Almost done — one press left';
+      if(body) body.innerHTML='Your email app should now be open with your demo request filled in. Press <b>send</b> there and we will reply to set up your walkthrough. If nothing opened, email us directly at <a href="mailto:support@harsyntra.com">support@harsyntra.com</a>.';
+    }else{
+      if(title) title.textContent='Request received — thank you';
+      if(body) body.innerHTML='We have received your demo request and will reply to set up your walkthrough. Nothing else to send. If you do not hear back, email us at <a href="mailto:support@harsyntra.com">support@harsyntra.com</a>.';
+    }
+    form.style.display='none';
+    var success=document.getElementById('formSuccess');
+    success.classList.add('show');
+    success.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function setSending(on){
+    sending=on;
+    if(!submitBtn) return;
+    submitBtn.disabled=on;
+    submitBtn.setAttribute('aria-busy',on?'true':'false');
+    submitBtn.textContent=on?'Sending…':'Book my demo';
+  }
+
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    if(sending) return;
+    // Honeypot: real people never fill the hidden field. In email mode
+    // pretend success and send nothing; in API mode the value is sent
+    // along so the backend can trap it server-side too.
+    if(val('cf-website') && sendMode==='mailto'){
+      showSuccess('received');
+      return;
+    }
+    var data=collect();
     var ok=true, firstBad=null;
     function check(id,bad){ if(!setErr(id,bad)){ ok=false; if(!firstBad) firstBad=id; } }
-    check('cf-name', name.length<2);
-    check('cf-company', company.length<2);
-    check('cf-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email));
-    check('cf-phone', phone!=='' && phone.replace(/\D/g,'').length<7);
-    var alertBox=document.getElementById('formAlert');
+    check('cf-name', data.name.length<2);
+    check('cf-company', data.company.length<2);
+    check('cf-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email));
+    check('cf-phone', !!data.phone && data.phone.replace(/\D/g,'').length<7);
     if(!ok){
-      alertBox.textContent='Please fix the highlighted fields and try again.';
-      alertBox.classList.add('show');
+      showAlert('Please fix the highlighted fields and try again.');
       var el=document.getElementById(firstBad);
       if(el) el.focus();
       return;
     }
     alertBox.classList.remove('show');
-    var lines=[
-      'Hi Harsyntra team,','',
-      "I'd like to book a demo.",'',
-      'Name: '+name,
-      'Company: '+company,
-      'Email: '+email
-    ];
-    if(phone) lines.push('Phone: '+phone);
-    if(val('cf-locations')) lines.push('Locations: '+val('cf-locations'));
-    if(val('cf-team')) lines.push('Team size: '+val('cf-team'));
-    if(val('cf-plan')) lines.push('Interested in: '+val('cf-plan'));
-    if(val('cf-message')) lines.push('','Message: '+val('cf-message'));
-    var subject='Demo request — '+company;
-    window.location.href='mailto:support@harsyntra.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'));
-    form.style.display='none';
-    var success=document.getElementById('formSuccess');
-    success.classList.add('show');
-    success.scrollIntoView({behavior:'smooth',block:'center'});
+
+    if(sendMode==='mailto'){
+      window.location.href=mailtoHref(data);
+      showSuccess('mailto');
+      return;
+    }
+
+    if(!turnstileToken){
+      var err=document.getElementById('err-turnstile');
+      if(err) err.classList.add('show');
+      showAlert('Please complete the verification check below, then press “Book my demo” again.');
+      if(turnstileWrap) turnstileWrap.scrollIntoView({behavior:'smooth',block:'center'});
+      return;
+    }
+
+    var payload={
+      name:data.name,
+      company:data.company,
+      email:data.email
+    };
+    if(data.phone) payload.phone=data.phone;
+    if(data.locations) payload.locations=data.locations;
+    if(data.teamSize) payload.teamSize=data.teamSize;
+    if(data.planInterest) payload.planInterest=data.planInterest;
+    if(data.message) payload.message=data.message;
+    payload.turnstileToken=turnstileToken;
+    payload.honeypot=val('cf-website');
+    payload.formStartedAt=formStartedAt;
+
+    setSending(true);
+    fetch(LEADS_API_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    }).then(function(res){
+      if(res.ok){
+        setSending(false);
+        form.reset();
+        resetTurnstile();
+        formStartedAt=Date.now();
+        showSuccess('received');
+        return;
+      }
+      return res.json().catch(function(){ return null; }).then(function(body){
+        setSending(false);
+        resetTurnstile();
+        showFallback();
+        if(res.status===429){
+          showAlert('Too many requests just now — please wait a minute and try again, or use “Send by email instead” below.');
+        }else if(res.status===400 && body && /turnstile|verif/i.test(String(body.message||body.error||''))){
+          showAlert('The verification check did not pass. Please complete it again below, or use “Send by email instead”.');
+        }else if(res.status===400){
+          showAlert('Something in the form was not accepted. Please check your details and try again, or use “Send by email instead” below.');
+        }else{
+          showAlert('We could not send your request just now. Please try again, or use “Send by email instead” below — your details are already filled in there.');
+        }
+      });
+    }).catch(function(){
+      setSending(false);
+      resetTurnstile();
+      showFallback();
+      showAlert('We could not send your request just now — the connection failed. Please try again, or use “Send by email instead” below — your details are already filled in there.');
+    });
   });
   var again=document.getElementById('formAgain');
   if(again) again.addEventListener('click',function(){
     form.reset();
     form.style.display='';
     document.getElementById('formSuccess').classList.remove('show');
+    alertBox.classList.remove('show');
+    if(sendMode==='api' && fallbackBtn) fallbackBtn.hidden=true;
+    resetTurnstile();
+    formStartedAt=Date.now();
     document.getElementById('cf-name').focus();
   });
 })();
