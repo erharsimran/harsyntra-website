@@ -1148,5 +1148,22 @@ paint();barsPaint(0);sync()})();
   });
 })();
 </script>
+<script>
+/* Cloudflare Web Analytics (visitors, country/city, device, browser,
+   pages, referrers — no cookies).
+   TO SWITCH ON: Cloudflare dashboard -> Web Analytics -> Add a site ->
+   harsyntra.com -> copy the token from the JS snippet it shows and paste
+   it below, replacing the placeholder. The token is public (it ships in
+   the page), not a secret. Until then nothing loads and no data is sent. */
+(function(){
+  var CF_WEB_ANALYTICS_TOKEN = 'REPLACE_WITH_CLOUDFLARE_WEB_ANALYTICS_TOKEN';
+  if(!CF_WEB_ANALYTICS_TOKEN || CF_WEB_ANALYTICS_TOKEN.indexOf('REPLACE_WITH')===0) return;
+  var s=document.createElement('script');
+  s.defer=true;
+  s.src='https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', JSON.stringify({token:CF_WEB_ANALYTICS_TOKEN}));
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>
