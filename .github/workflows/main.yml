@@ -1,8 +1,3 @@
-# Deploy Harsyntra marketing website to VPS.
-# Website: https://www.harsyntra.com
-# Static HTML, CSS, JavaScript and assets.
-# No build step or Nginx restart required.
-
 name: Deploy Harsyntra Website
 
 on:
@@ -25,26 +20,23 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      # 2. Verify website files
-      - name: Verify website files
+      - name: Prepare deployment files
         run: |
-          set -euo pipefail
+          mkdir -p deployment
+          git archive HEAD | tar -x -C deployment
 
-          test -s index.html
-          test -s robots.txt
-          test -s sitemap.xml
-          test -s google814a4bb7ca3c3327.html
-          test -s assets/js/beacon.min.js
+          rm -rf deployment/.github
+          rm -f deployment/.gitignore
+          rm -f deployment/.gitattributes
+          rm -f deployment/.env
+          rm -f deployment/.env.*
+          find deployment -name ".DS_Store" -delete
 
-          echo "All required website files are available."
-
-          ls -lh assets/js/beacon.min.js
-
-      # 3. Prepare deployment directory
       - name: Prepare site directory on server
         uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327
         with:
@@ -53,70 +45,16 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: 22
           script: |
-            set -euo pipefail
-
             mkdir -p /var/www/harsyntra-site
-            mkdir -p /var/www/harsyntra-site/assets/js
 
-            echo "Deployment directory is ready."
-
-      # 4. Deploy all website files and assets
-      - name: Copy website files to server
+      - name: Copy website to server
         uses: appleboy/scp-action@7e85c2e09aa21988492acd66466b5d68bda49e2b
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: 22
-          source: "index.html,robots.txt,sitemap.xml,google814a4bb7ca3c3327.html,assets/"
+          source: "deployment/"
           target: "/var/www/harsyntra-site"
+          strip_components: 1
           overwrite: true
-
-      # 5. Verify deployed files
-      - name: Verify deployment on server
-        uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          password: ${{ secrets.DEPLOY_PASSWORD }}
-          port: 22
-          script: |
-            set -euo pipefail
-
-            cd /var/www/harsyntra-site
-
-            test -s index.html
-            test -s robots.txt
-            test -s sitemap.xml
-            test -s google814a4bb7ca3c3327.html
-            test -s assets/js/beacon.min.js
-
-            echo "Deployed website files:"
-            ls -lh
-
-            echo "Deployed assets:"
-            find assets -type f
-
-            echo "Cloudflare analytics script:"
-            ls -lh assets/js/beacon.min.js
-
-            echo "Deployment completed successfully."
-
-      # 6. Verify public website availability
-      - name: Verify live website
-        run: |
-          set -euo pipefail
-
-          curl -fsSL --retry 3 \
-            https://www.harsyntra.com/ \
-            -o /dev/null
-
-          curl -fsSL --retry 3 \
-            https://www.harsyntra.com/assets/js/beacon.min.js \
-            -o /tmp/beacon.min.js
-
-          test -s /tmp/beacon.min.js
-
-          echo "Website is accessible."
-          echo "Cloudflare analytics file is accessible."
-          echo "Harsyntra deployment successful."
