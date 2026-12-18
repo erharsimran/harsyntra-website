@@ -1272,20 +1272,11 @@ paint();barsPaint(0);sync()})();
   });
 })();
 </script>
-<script>
-/* Cloudflare Web Analytics (visitors, country/city, device, browser,
-   pages, referrers — no cookies).
-   Token from Cloudflare dashboard -> Web Analytics (harsyntra.com).
-   The token is public (it ships in the page), not a secret. */
-(function(){
-  var CF_WEB_ANALYTICS_TOKEN = '9e93868c48004151a927a3bef87dd1d2';
-  if(!CF_WEB_ANALYTICS_TOKEN || CF_WEB_ANALYTICS_TOKEN.indexOf('REPLACE_WITH')===0) return;
-  var s=document.createElement('script');
-  s.defer=true;
-  s.src='https://static.cloudflareinsights.com/beacon.min.js';
-  s.setAttribute('data-cf-beacon', JSON.stringify({token:CF_WEB_ANALYTICS_TOKEN}));
-  document.body.appendChild(s);
-})();
+<!-- Cloudflare Web Analytics -->
+<script
+  defer
+  src="/assets/js/beacon.min.js"
+  data-cf-beacon='{"token":"9e93868c48004151a927a3bef87dd1d2"}'>
 </script>
 
 <script>
