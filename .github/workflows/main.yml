@@ -1,19 +1,8 @@
-# Deploy the Harsyntra marketing site (www.harsyntra.com).
-#
-# How it works: every push to main copies index.html to the VPS, where
-# nginx serves it from /var/www/harsyntra-site. No build step, no restart
-# — nginx serves the file straight from disk.
-#
-# Required repo secrets (Settings -> Secrets and variables -> Actions),
-# same values as the Roster app repos:
-#   DEPLOY_HOST     - VPS host (IP)
-#   DEPLOY_USER     - SSH user
-#   DEPLOY_PASSWORD - SSH password
-#
-# One-time server setup (not part of this workflow): DNS A record `www`
-# -> VPS IP, nginx server block for www.harsyntra.com serving
-# /var/www/harsyntra-site, and a Let's Encrypt cert
-# (certbot --nginx -d www.harsyntra.com -d harsyntra.com).
+# Deploy Harsyntra marketing website to VPS.
+# Website: https://www.harsyntra.com
+# Static HTML, CSS, JavaScript and assets.
+# No build step or Nginx restart required.
+
 name: Deploy Harsyntra Website
 
 on:
@@ -36,11 +25,28 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Verify website files
+      - name: Verify website files
+        run: |
+          set -euo pipefail
+
+          test -s index.html
+          test -s robots.txt
+          test -s sitemap.xml
+          test -s google814a4bb7ca3c3327.html
+          test -s assets/js/beacon.min.js
+
+          echo "All required website files are available."
+
+          ls -lh assets/js/beacon.min.js
+
+      # 3. Prepare deployment directory
       - name: Prepare site directory on server
-        uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327 # pinned: master @ 2026-08-16
+        uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
@@ -48,14 +54,69 @@ jobs:
           port: 22
           script: |
             set -euo pipefail
-            mkdir -p /var/www/harsyntra-site
 
-      - name: Copy index.html to server
-        uses: appleboy/scp-action@7e85c2e09aa21988492acd66466b5d68bda49e2b # pinned: master @ 2026-08-09
+            mkdir -p /var/www/harsyntra-site
+            mkdir -p /var/www/harsyntra-site/assets/js
+
+            echo "Deployment directory is ready."
+
+      # 4. Deploy all website files and assets
+      - name: Copy website files to server
+        uses: appleboy/scp-action@7e85c2e09aa21988492acd66466b5d68bda49e2b
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: 22
-          source: "index.html,robots.txt,sitemap.xml,google814a4bb7ca3c3327.html"
+          source: "index.html,robots.txt,sitemap.xml,google814a4bb7ca3c3327.html,assets/"
           target: "/var/www/harsyntra-site"
+          overwrite: true
+
+      # 5. Verify deployed files
+      - name: Verify deployment on server
+        uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          port: 22
+          script: |
+            set -euo pipefail
+
+            cd /var/www/harsyntra-site
+
+            test -s index.html
+            test -s robots.txt
+            test -s sitemap.xml
+            test -s google814a4bb7ca3c3327.html
+            test -s assets/js/beacon.min.js
+
+            echo "Deployed website files:"
+            ls -lh
+
+            echo "Deployed assets:"
+            find assets -type f
+
+            echo "Cloudflare analytics script:"
+            ls -lh assets/js/beacon.min.js
+
+            echo "Deployment completed successfully."
+
+      # 6. Verify public website availability
+      - name: Verify live website
+        run: |
+          set -euo pipefail
+
+          curl -fsSL --retry 3 \
+            https://www.harsyntra.com/ \
+            -o /dev/null
+
+          curl -fsSL --retry 3 \
+            https://www.harsyntra.com/assets/js/beacon.min.js \
+            -o /tmp/beacon.min.js
+
+          test -s /tmp/beacon.min.js
+
+          echo "Website is accessible."
+          echo "Cloudflare analytics file is accessible."
+          echo "Harsyntra deployment successful."
